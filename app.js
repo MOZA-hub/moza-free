@@ -743,7 +743,14 @@
     try { if (localStorage.getItem(GATE_KEY) === '1') return true; } catch (e) {}
     return false;
   }
-  function normCode(v){ return String(v || '').replace(/\s+/g, '').toUpperCase(); }
+  /* بيظبط اللي الموبايل بيكتبه: مسافات، حالة الحروف، وأرقام عربية */
+  function normCode(v){
+    var s = String(v || '');
+    var map = { '\u0660':'0','\u0661':'1','\u0662':'2','\u0663':'3','\u0664':'4','\u0665':'5','\u0666':'6','\u0667':'7','\u0668':'8','\u0669':'9',
+                '\u06F0':'0','\u06F1':'1','\u06F2':'2','\u06F3':'3','\u06F4':'4','\u06F5':'5','\u06F6':'6','\u06F7':'7','\u06F8':'8','\u06F9':'9' };
+    s = s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (ch) { return map[ch] || ch; });
+    return s.replace(/[\s\u00A0\u200B\u200E\u200F\u0640-]+/g, '').toUpperCase();
+  }
   function renderGate(){
     var g = $('#gate');
     if (!g) return;
@@ -785,6 +792,12 @@
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 
   if ('serviceWorker' in navigator) {
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js', {scope:'./'}).catch(function () {});
     });

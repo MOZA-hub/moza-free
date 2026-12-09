@@ -1,7 +1,7 @@
 /* خطة المذاكرة — service worker */
-var VERSION = 'mzf-v4';
+var VERSION = 'mzf-v5';
 var SHELL = [
-  './', 'index.html', 'styles.css?v=2', 'app.js?v=3', 'code.js', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css?v=3', 'app.js?v=4', 'code.js', 'manifest.webmanifest',
   'hero.jpg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 var FONT_CACHE = 'mzf-fonts';

@@ -525,3 +525,11 @@ html[data-theme="light"] html::after{opacity:.045}
   border-radius:var(--r-sm); padding:6px 10px;
 }
 .lock-note[hidden]{display:none !important}
+
+/* زرار فتح الكود: كبير وواضح */
+.lock-row{gap:8px}
+.lock-row .gate-go{
+  flex:0 0 auto; min-width:92px; padding:12px 18px; font-size:15px; font-weight:700;
+  border-radius:var(--r-md);
+}
+.lock-row input{font-size:16px; padding:12px 12px}
