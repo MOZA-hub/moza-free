@@ -6,7 +6,7 @@
 
   /* ====== كود الفتح ====== */
   /* الكود نفسه في code.js (سطر واحد هناك). ده احتياطي لو الملف مش موجود. */
-  var ACCESS_CODE = window.MOZA_ACCESS_CODE || 'MOZA2026';
+  var ACCESS_CODE = window.MOZA_ACCESS_CODE || 'MOZA2027';
   var GATE_KEY = 'moza-free.unlocked';
 
   /* ---------- 1. محتوى الخطة (20 يوم × 5 أجزاء) ---------- */
