@@ -1,7 +1,7 @@
 /* خطة المذاكرة — service worker */
-var VERSION = 'mzf-v2';
+var VERSION = 'mzf-v3';
 var SHELL = [
-  './', 'index.html', 'styles.css?v=2', 'app.js?v=2', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css?v=2', 'app.js?v=3', 'code.js', 'manifest.webmanifest',
   'hero.jpg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 var FONT_CACHE = 'mzf-fonts';
@@ -46,6 +46,18 @@ self.addEventListener('fetch', function (ev) {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  /* كود الفتح: نجيب الجديد من النت الأول، ولو مفيش نت نستخدم المحفوظ */
+  if (url.pathname.slice(-8) === '/code.js') {
+    ev.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(VERSION).then(function (c) { c.put('code.js', copy); });
+        return res;
+      }).catch(function () { return caches.match('code.js'); })
+    );
+    return;
+  }
 
   /* الصفحة: نجرب النت الأول ونرجع للكاش لو النت وقع */
   if (req.mode === 'navigate') {

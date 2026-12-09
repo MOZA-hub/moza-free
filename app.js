@@ -5,8 +5,8 @@
   'use strict';
 
   /* ====== كود الفتح ====== */
-  /* غيّري الكلمة اللي بين العلامتين وبس، وبعدها اعملي commit و push */
-  var ACCESS_CODE = 'MOZA2026';
+  /* الكود نفسه في code.js (سطر واحد هناك). ده احتياطي لو الملف مش موجود. */
+  var ACCESS_CODE = window.MOZA_ACCESS_CODE || 'MOZA2026';
   var GATE_KEY = 'moza-free.unlocked';
 
   /* ---------- 1. محتوى الخطة (20 يوم × 5 أجزاء) ---------- */
