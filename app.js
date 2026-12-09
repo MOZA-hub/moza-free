@@ -4,6 +4,11 @@
 (function () {
   'use strict';
 
+  /* ====== كود الفتح ====== */
+  /* غيّري الكلمة اللي بين العلامتين وبس، وبعدها اعملي commit و push */
+  var ACCESS_CODE = 'MOZA2026';
+  var GATE_KEY = 'moza-free.unlocked';
+
   /* ---------- 1. محتوى الخطة (20 يوم × 5 أجزاء) ---------- */
   var PLAN = [
     {d:1, a:['عربي','مكارم الأخلاق وحاتم الطائي + قصة عنترة (فصول 1-2)'], b:['رياضيات','الأعداد المركبة + نوع جذري المعادلة التربيعية'], g:['ألماني','Lektion 1A: التحية والوداع'], n:['برمجة (نظري)','و1: المعلومات والوسائط + أخلاقيات المعلومات'], p:['برمجة (عملي)','تمارين QUREO — المعلومات والوسائط']},
@@ -733,12 +738,49 @@
   window.addEventListener('hashchange', function () { switchView(currentView(), true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { bellNote(); checkBell(); } });
 
+  /* ---------- 10ب. شاشة كود الفتح ---------- */
+  function gateOpen(){
+    try { if (localStorage.getItem(GATE_KEY) === '1') return true; } catch (e) {}
+    return false;
+  }
+  function normCode(v){ return String(v || '').replace(/\s+/g, '').toUpperCase(); }
+  function renderGate(){
+    var g = $('#gate');
+    if (!g) return;
+    var open = gateOpen();
+    g.hidden = open;
+    document.body.classList.toggle('locked', !open);
+  }
+  function tryGate(){
+    var input = $('#gate-input'), msg = $('#gate-msg');
+    if (!input || !msg) return;
+    var code = normCode(input.value);
+    if (!code) { msg.textContent = 'اكتبي الكود الأول.'; msg.className = 'lock-msg bad'; return; }
+    if (code === normCode(ACCESS_CODE)) {
+      try { localStorage.setItem(GATE_KEY, '1'); } catch (e) {}
+      input.value = '';
+      msg.textContent = ''; msg.className = 'lock-msg';
+      renderGate();
+      toast('اتفتحت — يلا نذاكر!', 4000);
+    } else {
+      msg.textContent = 'الكود مش صح، جرّبي تاني.';
+      msg.className = 'lock-msg bad';
+    }
+  }
+  function wireGate(){
+    var btn = $('#gate-submit'), input = $('#gate-input');
+    if (btn) btn.addEventListener('click', tryGate);
+    if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryGate(); });
+    renderGate();
+  }
+
   /* ---------- 11. الإقلاع ---------- */
   applyTheme();
   setPhase('focus', S.len, false);
   refresh();
   switchView(currentView(), true);
   bellState();
+  wireGate();
   setInterval(checkBell, 30000);
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 

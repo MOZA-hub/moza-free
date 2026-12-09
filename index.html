@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 
@@ -267,8 +267,25 @@
   <p>خطة المذاكرة · 20 يوم · أولى ثانوي 2026 / 2027</p>
 </footer>
 
+<div class="lock" id="gate" hidden>
+  <div class="lock-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <span class="lock-badge">مقفولة بكود</span>
+    <h2 id="gate-title">اكتبي كود الفتح</h2>
+    <p class="lock-sub">الخطة كاملة وجاهزة، محتاجة الكود بس.</p>
+    <div class="lock-code">
+      <label for="gate-input">الكود</label>
+      <div class="lock-row">
+        <input id="gate-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="اكتبي الكود">
+        <button class="btn ghost" id="gate-submit" type="button">فتح</button>
+      </div>
+      <p class="lock-msg" id="gate-msg" role="status" aria-live="polite"></p>
+    </div>
+    <p class="lock-fine">بتفضل مفتوحة على الجهاز ده بعد أول مرة، وشغالة من غير نت.</p>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
