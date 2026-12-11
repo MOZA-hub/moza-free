@@ -816,9 +816,10 @@
       }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
         .then(function (res) {
           if (res.s === 200 && res.j && res.j.next) {
-            try { localStorage.setItem(GATE_KEY, '1'); localStorage.setItem(NEXT_KEY, res.j.next); } catch (e) {}
+            /* السيرفر هو اللي بيدير الأكواد: الطالب مش بيشوف الكود اللي بعده ولا بيتخزن عنده */
+            try { localStorage.setItem(GATE_KEY, '1'); localStorage.removeItem(NEXT_KEY); } catch (e) {}
             input.value = ''; msg.textContent = ''; msg.className = 'lock-msg';
-            renderGate(); toast('اتفتحت — يلا نذاكر!', 4000); showNextCode(res.j.next);
+            renderGate(); toast('اتفتحت — يلا نذاكر!', 4000);
           } else if (res.s === 409) {
             msg.textContent = 'الكود ده اتستخدم قبل كده. اطلبي كود جديد من معاذ.'; msg.className = 'lock-msg bad';
           } else if (res.s === 403) {
@@ -867,7 +868,13 @@
   switchView(currentView(), true);
   bellState();
   wireGate();
-  try { var _nc = localStorage.getItem(NEXT_KEY); if (_nc && gateOpen()) showNextCode(_nc); } catch (e) {}
+  try {
+    if (window.MOZA_WORKER_URL) {
+      localStorage.removeItem(NEXT_KEY);   /* مفيش كود متخزن عند الطالب خالص */
+    } else {
+      var _nc = localStorage.getItem(NEXT_KEY); if (_nc && gateOpen()) showNextCode(_nc);
+    }
+  } catch (e) {}
   setInterval(checkBell, 30000);
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 

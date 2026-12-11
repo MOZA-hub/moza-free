@@ -22,7 +22,11 @@ const check = (name, cond, extra = '') => {
 // 1) الكود الأول
 let r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
 let j = await r.json();
-check('admin shows initial code', j.current === 'MOZA2027', j.current);
+check('admin shows a random initial code', /^MZ[A-Z2-9]{6}$/.test(j.current), j.current);
+const first = j.current;
+r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
+j = await r.json();
+check('seeded code is stable between calls', j.current === first, j.current);
 
 // 2) سر غلط
 r = await call('/admin', { headers: { authorization: 'Bearer nope' } });
@@ -33,13 +37,13 @@ r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: 'WRONG' }
 check('wrong code rejected', r.status === 403);
 
 // 4) الكود الصح بيشتغل ويرجّع الجديد
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: 'MOZA2027' }) });
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: first }) });
 j = await r.json();
 const next = j.next;
 check('correct code burns and returns next', r.status === 200 && /^MZ[A-Z2-9]{6}$/.test(next || ''), next);
 
 // 5) نفس الكود تاني → مرفوض
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: 'MOZA2027' }) });
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: first }) });
 check('same code cannot be reused', r.status === 409);
 
 // 6) الكود الجديد شغال
@@ -52,7 +56,7 @@ r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
 j = await r.json();
 check('burn counter = 2', j.burns === 2, String(j.burns));
 check('history has 2 entries', j.history.length === 2, String(j.history.length));
-check('current advanced', j.current !== 'MOZA2027', j.current);
+check('current advanced', j.current !== first, j.current);
 
 // 8) حالة الأحرف والشرطات
 const cur = j.current;

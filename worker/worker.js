@@ -35,7 +35,8 @@ function json(obj, status = 200) {
 async function currentCode(env) {
   let c = await env.CODES.get('current');
   if (!c) {
-    c = 'MOZA2027';
+    /* لو الـKV اتفضى: بنولّد كود عشوائي، مش كود معروف يتوقع حد */
+    c = newCode();
     await env.CODES.put('current', c);
   }
   return c;
