@@ -394,7 +394,7 @@
     $('#timer-state').textContent = T.running ? (T.phase === 'focus' ? 'شغال…' : 'ارتاحي شوية') : (T.left < T.total ? 'واقف' : 'جاهز');
     $('#timer-ring').classList.toggle('brk', T.phase === 'break');
     $('#btn-start').querySelector('span').textContent =
-      T.running ? 'وقّف مؤقتًا' : (T.left > 0 && T.left < T.total ? 'كمّلي' : 'ابدأ المذاكرة');
+      T.running ? 'وقّف مؤقتًا' : (T.left > 0 && T.left < T.total ? 'كمّل' : 'ابدأ المذاكرة');
   }
   function renderTimer(){ renderTimerControls(); renderTimerFace(); renderSchedule(); }
   function setPhase(phase, minutes, running){
@@ -524,17 +524,17 @@
     var el = $('#bell-note'); if (!el) return;
     var api = bellApi();
     if (!S.reminder) {
-      el.textContent = 'جرس التنبيه فوق بيوصلك 30 دقيقة قبل ميعاد المذاكرة. دوسي عليه عشان تشغليه، وهقولك على طول إذا كان المتصفح سامح بالإشعارات ولا لأ.';
+      el.textContent = 'جرس التنبيه فوق بيوصلك 30 دقيقة قبل ميعاد المذاكرة. دوس عليه عشان تشغله، وهقولك على طول إذا كان المتصفح سامح بالإشعارات ولا لأ.';
     } else if (api === 'granted' && bellMode() === 'notify') {
       el.textContent = 'التنبيه شغال: بيوصلك إشعار 30 دقيقة قبل المذاكرة، والصفحة مفتوحة أو التطبيق في الخلفية. لو قفلتي التطبيق خالص مش هيوصلك.';
     } else {
-      el.textContent = 'التنبيه شغال بس جوه الصفحة: هتشوفي تنبيه 30 دقيقة قبل المذاكرة وانت فاتحة الصفحة. عشان يوصلك والتطبيق مقفول، افتحي اللينك في سفاري أو كروم واسمحي بالإشعارات، ولو على الآيفون ضيفي الصفحة على الشاشة الرئيسية.';
+      el.textContent = 'التنبيه شغال بس جوه الصفحة: هتشوف تنبيه 30 دقيقة قبل المذاكرة وانت فاتح الصفحة. عشان يوصلك والتطبيق مقفول، افتح اللينك في سفاري أو كروم واسمح بالإشعارات، ولو على الآيفون ضيف الصفحة على الشاشة الرئيسية.';
     }
   }
   function bellState(){
     var b = $('#btn-bell');
     b.setAttribute('aria-pressed', S.reminder ? 'true' : 'false');
-    b.title = S.reminder ? 'التنبيه شغال — 30 دقيقة قبل المذاكرة' : 'تنبيه قبل المذاكرة — دوسي عشان تشغليه';
+    b.title = S.reminder ? 'التنبيه شغال — 30 دقيقة قبل المذاكرة' : 'تنبيه قبل المذاكرة — دوس عشان تشغله';
     bellNote();
   }
   function legacyNotify(title, body){
@@ -584,19 +584,19 @@
     var api = bellApi();
     if (api === 'granted') { bellOn('notify', 'التنبيه شغال — هيوصلك إشعار 30 دقيقة قبل المذاكرة'); return; }
     if (api === 'none') {
-      bellOn('page', 'الإشعارات مش متاحة في المتصفح ده، فهفكرك وانت فاتحة الصفحة. عشان يوصلك والتطبيق مقفول: افتحي اللينك في سفاري أو كروم، ولو على الآيفون ضيفي الصفحة على الشاشة الرئيسية الأول.');
+      bellOn('page', 'الإشعارات مش متاحة في المتصفح ده، فهفكرك وانت فاتح الصفحة. عشان يوصلك والتطبيق مقفول: افتح اللينك في سفاري أو كروم، ولو على الآيفون ضيف الصفحة على الشاشة الرئيسية الأول.');
       return;
     }
     if (api === 'denied') {
-      bellOn('page', 'المتصفح رافض إشعارات الموقع، فهفكرك وانت فاتحة الصفحة. عشان ترجعي تشغليها: في كروم دوسي على ⋮ ← إعدادات المواقع ← الإشعارات، ولو الصفحة متثبتة على الشاشة الرئيسية شوفي إعدادات التطبيق.');
+      bellOn('page', 'المتصفح رافض إشعارات الموقع، فهفكرك وانت فاتح الصفحة. عشان ترجع تشغلها: في كروم دوس على ⋮ ← إعدادات المواقع ← الإشعارات، ولو الصفحة متثبتة على الشاشة الرئيسية شوف إعدادات التطبيق.');
       return;
     }
-    toast('بنسأل المتصفح يسمح بالإشعارات… اختاري «السماح»', 5000);
+    toast('بنسأل المتصفح يسمح بالإشعارات… اختار «السماح»', 5000);
     askPermission().then(function (p) {
       if (p === 'granted') bellOn('notify', 'التنبيه شغال — هيوصلك إشعار 30 دقيقة قبل المذاكرة');
-      else if (p === 'denied') bellOn('page', 'الإشعارات مرفوضة، فهفكرك وانت فاتحة الصفحة. لو عايزة إشعار والتطبيق مقفول، اسمحي بيها من إعدادات الموقع.');
-      else if (p === 'default') toast('لسه مستنية موافقتك على الإشعارات. بعد ما تسمحي، دوسي على الجرس تاني.', 7000);
-      else bellOn('page', 'مش قادر أشغّل الإشعارات في المتصفح ده، فهفكرك وانت فاتحة الصفحة.');
+      else if (p === 'denied') bellOn('page', 'الإشعارات مرفوضة، فهفكرك وانت فاتح الصفحة. لو عايز إشعار والتطبيق مقفول، اسمح بيه من إعدادات الموقع.');
+      else if (p === 'default') toast('لسه محتاجين موافقتك على الإشعارات. بعد ما تسمح، دوس على الجرس تاني.', 7000);
+      else bellOn('page', 'مش قادر أشغّل الإشعارات في المتصفح ده، فهفكرك وانت فاتح الصفحة.');
     });
   }
   function checkBell(){
@@ -807,7 +807,7 @@
     var input = $('#gate-input'), msg = $('#gate-msg');
     if (!input || !msg) return;
     var code = normCode(input.value);
-    if (!code) { msg.textContent = 'اكتبي الكود الأول.'; msg.className = 'lock-msg bad'; return; }
+    if (!code) { msg.textContent = 'اكتب الكود الأول.'; msg.className = 'lock-msg bad'; return; }
     var WURL = (window.MOZA_WORKER_URL || '').replace(/\/$/, '');
     if (WURL) {
       msg.textContent = 'بنتأكد من الكود…'; msg.className = 'lock-msg';
@@ -821,17 +821,17 @@
             input.value = ''; msg.textContent = ''; msg.className = 'lock-msg';
             renderGate(); toast('اتفتحت — يلا نذاكر!', 4000);
           } else if (res.s === 409) {
-            msg.textContent = 'الكود ده اتستخدم قبل كده. اطلبي كود جديد من معاذ.'; msg.className = 'lock-msg bad';
+            msg.textContent = 'الكود ده اتستخدم قبل كده. اطلب كود جديد من معاذ.'; msg.className = 'lock-msg bad';
           } else if (res.s === 403) {
-            msg.textContent = 'الكود مش صح، جرّبي تاني.'; msg.className = 'lock-msg bad';
+            msg.textContent = 'الكود مش صح، جرّب تاني.'; msg.className = 'lock-msg bad';
           } else {
             /* السيرفر موجود بس مش راضي يرد: مفيش فتح محلي، عشان الكود المحروق ما يشتغلش */
-            msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.';
+            msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.';
             msg.className = 'lock-msg bad';
           }
         })
         .catch(function () {
-          msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.';
+          msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.';
           msg.className = 'lock-msg bad';
         });
       return;
@@ -850,7 +850,7 @@
       toast('اتفتحت — يلا نذاكر!', 4000);
       showNextCode(next);
     } else {
-      msg.textContent = 'الكود مش صح، جرّبي تاني.';
+      msg.textContent = 'الكود مش صح، جرّب تاني.';
       msg.className = 'lock-msg bad';
     }
   }

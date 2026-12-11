@@ -6,12 +6,16 @@ function fakeKV() {
   return {
     async get(k) { return m.has(k) ? m.get(k) : null; },
     async put(k, v) { m.set(k, v); },
+    async list({ prefix = '' } = {}) {
+      return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name })) };
+    },
     _map: m,
   };
 }
 
 const env = { CODES: fakeKV(), ADMIN_SECRET: 's3cret' };
 const call = (path, init = {}) => worker.fetch(new Request('https://x' + path, init), env);
+const admin = (path = '/admin') => call(path, { headers: { authorization: 'Bearer s3cret' } });
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -19,48 +23,83 @@ const check = (name, cond, extra = '') => {
   if (!cond) fails++;
 };
 
-// 1) الكود الأول
-let r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
+/* ---------- الخطة المجانية: نفس السلوك القديم بالظبط ---------- */
+let r = await admin();
 let j = await r.json();
-check('admin shows a random initial code', /^MZ[A-Z2-9]{6}$/.test(j.current), j.current);
-const first = j.current;
-r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
-j = await r.json();
-check('seeded code is stable between calls', j.current === first, j.current);
+check('admin without plan lists plans', j.ok && j.count === 0, String(j.count));
 
-// 2) سر غلط
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: 'NOPE' }) });
+check('free plan: wrong code rejected', r.status === 403);
+
+r = await admin('/admin?plan=free');
+j = await r.json();
+const freeFirst = j.current;
+check('free plan seeds a random code', /^MZ[A-Z2-9]{6}$/.test(freeFirst), freeFirst);
+
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: freeFirst }) });
+j = await r.json();
+const freeNext = j.next;
+check('free plan burns with code only (no plan field)', r.status === 200 && j.plan === 'free', j.plan);
+
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: freeFirst }) });
+check('free plan: same code refused', r.status === 409);
+
+/* ---------- خطة مدفوعة ---------- */
+r = await admin('/admin?plan=azhSec1');
+j = await r.json();
+const paidFirst = j.current;
+check('paid plan seeds its own random code', /^MZ[A-Z2-9]{6}$/.test(paidFirst), paidFirst);
+check('paid plan code differs from free', paidFirst !== freeFirst);
+
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: paidFirst }) });
+j = await r.json();
+const paidNext = j.next;
+check('paid plan opens with its code', r.status === 200 && j.plan === 'azhsec1', paidNext);
+check('paid plan returns a new code', /^MZ[A-Z2-9]{6}$/.test(paidNext) && paidNext !== paidFirst);
+
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: paidFirst }) });
+check('paid plan: burned code refused', r.status === 409);
+
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: paidNext }) });
+check('paid plan: new code works', r.status === 200);
+
+/* ---------- العزل بين الخطط ---------- */
+r = await admin('/admin?plan=sec3sci');
+j = await r.json();
+const otherCode = j.current;
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: otherCode }) });
+check('another plan\'s code does not open azhSec1', r.status === 403);
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'prep6', code: otherCode }) });
+check('code is refused on a third plan too', r.status === 403);
+
+r = await admin('/admin?plan=sec3sci');
+j = await r.json();
+check('untouched plan keeps its code', j.current === otherCode, j.current);
+check('untouched plan has no burns', j.burns === 0, String(j.burns));
+
+/* ---------- عدّاد وتاريخ لكل خطة ---------- */
+r = await admin('/admin?plan=azhSec1');
+j = await r.json();
+check('paid plan burn counter = 2', j.burns === 2, String(j.burns));
+check('paid plan history has 2 entries', j.history.length === 2, String(j.history.length));
+r = await admin('/admin?plan=free');
+j = await r.json();
+check('free plan counter is separate', j.burns === 1, String(j.burns));
+
+r = await admin();
+j = await r.json();
+check('admin lists every plan with a code', j.count >= 3 && !!j.plans.free && !!j.plans.azhsec1 && !!j.plans.sec3sci, String(j.count));
+
+/* ---------- الحماية ---------- */
 r = await call('/admin', { headers: { authorization: 'Bearer nope' } });
 check('admin rejects wrong secret', r.status === 401);
-
-// 3) كود غلط
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: 'WRONG' }) });
-check('wrong code rejected', r.status === 403);
-
-// 4) الكود الصح بيشتغل ويرجّع الجديد
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: first }) });
-j = await r.json();
-const next = j.next;
-check('correct code burns and returns next', r.status === 200 && /^MZ[A-Z2-9]{6}$/.test(next || ''), next);
-
-// 5) نفس الكود تاني → مرفوض
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: first }) });
-check('same code cannot be reused', r.status === 409);
-
-// 6) الكود الجديد شغال
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: next }) });
-j = await r.json();
-check('next code works', r.status === 200, j.next);
-
-// 7) العدّاد والتاريخ
-r = await call('/admin', { headers: { authorization: 'Bearer s3cret' } });
-j = await r.json();
-check('burn counter = 2', j.burns === 2, String(j.burns));
-check('history has 2 entries', j.history.length === 2, String(j.history.length));
-check('current advanced', j.current !== first, j.current);
-
-// 8) حالة الأحرف والشرطات
-const cur = j.current;
-r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: cur.toLowerCase().replace(/(.{4})/, '$1-') }) });
+r = await admin('/admin?plan=..%2Fetc');
+check('admin rejects a bad plan id', r.status === 400);
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'a b!', code: 'X' }) });
+check('burn rejects a bad plan id', r.status === 400);
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ code: '' }) });
+check('burn rejects an empty code', r.status === 400);
+r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: (await (await admin('/admin?plan=azhSec1')).json()).current.toLowerCase().replace(/(.{4})/, '$1-') }) });
 check('case/dash insensitive', r.status === 200);
 
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
