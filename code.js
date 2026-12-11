@@ -7,3 +7,6 @@
 window.MOZA_ACCESS_CODE = 'MOZA2027';
 window.MOZA_CODE_CHAIN = 300;          /* أقصى عدد أكواد في السلسلة */
 window.MOZA_OWNER_WA  = '201276840850'; /* رقم معاذ */
+
+/* لينك الـWorker — سيبه فاضي لحد ما السيرفر ينتشر، وساعتها يتكتب هنا */
+window.MOZA_WORKER_URL = '';

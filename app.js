@@ -808,6 +808,32 @@
     if (!input || !msg) return;
     var code = normCode(input.value);
     if (!code) { msg.textContent = 'اكتبي الكود الأول.'; msg.className = 'lock-msg bad'; return; }
+    var WURL = (window.MOZA_WORKER_URL || '').replace(/\/$/, '');
+    if (WURL) {
+      msg.textContent = 'بنتأكد من الكود…'; msg.className = 'lock-msg';
+      fetch(WURL + '/burn', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code })
+      }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+        .then(function (res) {
+          if (res.s === 200 && res.j && res.j.next) {
+            try { localStorage.setItem(GATE_KEY, '1'); localStorage.setItem(NEXT_KEY, res.j.next); } catch (e) {}
+            input.value = ''; msg.textContent = ''; msg.className = 'lock-msg';
+            renderGate(); toast('اتفتحت — يلا نذاكر!', 4000); showNextCode(res.j.next);
+          } else if (res.s === 409) {
+            msg.textContent = 'الكود ده اتستخدم قبل كده. اطلبي كود جديد من معاذ.'; msg.className = 'lock-msg bad';
+          } else if (res.s === 403) {
+            msg.textContent = 'الكود مش صح، جرّبي تاني.'; msg.className = 'lock-msg bad';
+          } else {
+            localGate(code);
+          }
+        })
+        .catch(function () { localGate(code); });
+      return;
+    }
+    localGate(code);
+  }
+  function localGate(code){
+    var input = $('#gate-input'), msg = $('#gate-msg');
     var pos = chainFind(code);
     if (pos >= 0) {
       var next = chainAt(pos + 1);
