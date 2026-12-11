@@ -75,6 +75,38 @@ async function readBurns(env, plan) {
   return Number((await env.CODES.get(k(plan, 'burns'))) || '0');
 }
 
+/* محتوى الخطة نفسه بيتخزن على السيرفر، ومش بيتبعت غير بعد كود صح */
+function contentKey(plan) {
+  return 'content:' + plan;
+}
+async function readContent(env, plan) {
+  const raw = await env.CODES.get(contentKey(plan));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+async function burnCode(env, plan, code, request) {
+  const used = await env.CODES.get(usedKey(plan, code));
+  if (used) return { error: 'already_used', status: 409, usedAt: used };
+
+  const cur = await currentCode(env, plan);
+  if (code !== norm(cur)) return { error: 'wrong', status: 403 };
+
+  const next = newCode();
+  const at = new Date().toISOString();
+  // burn first, then advance: لو حصل تعارض، الكود القديم يبقى محروق ومش هيتقبل تاني
+  await env.CODES.put(usedKey(plan, code), at);
+  await env.CODES.put(k(plan, 'current'), next);
+
+  const hist = await readHistory(env, plan);
+  hist.unshift({ code, next, at, country: (request && request.headers.get('cf-ipcountry')) || '' });
+  await env.CODES.put(k(plan, 'history'), JSON.stringify(hist.slice(0, 50)));
+
+  const burns = (await readBurns(env, plan)) + 1;
+  await env.CODES.put(k(plan, 'burns'), String(burns));
+
+  return { next, at, burns };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -93,26 +125,47 @@ export default {
       const code = norm(body.code);
       if (!code) return json({ ok: false, error: 'empty' }, 400);
 
-      const used = await env.CODES.get(usedKey(plan, code));
-      if (used) return json({ ok: false, error: 'already_used', plan, usedAt: used }, 409);
+      const res = await burnCode(env, plan, code, request);
+      if (res.error === 'already_used') return json({ ok: false, error: 'already_used', plan, usedAt: res.usedAt }, 409);
+      if (res.error === 'wrong') return json({ ok: false, error: 'wrong', plan }, 403);
 
-      const cur = await currentCode(env, plan);
-      if (code !== norm(cur)) return json({ ok: false, error: 'wrong', plan }, 403);
+      return json({ ok: true, plan, next: res.next, burned: code, at: res.at, burns: res.burns });
+    }
 
-      const next = newCode();
-      const at = new Date().toISOString();
-      // burn first, then advance: لو حصل تعارض، الكود القديم يبقى محروق ومش هيتقبل تاني
-      await env.CODES.put(usedKey(plan, code), at);
-      await env.CODES.put(k(plan, 'current'), next);
+    if (url.pathname === '/unlock' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) {}
 
-      const hist = await readHistory(env, plan);
-      hist.unshift({ code, next, at, country: request.headers.get('cf-ipcountry') || '' });
-      await env.CODES.put(k(plan, 'history'), JSON.stringify(hist.slice(0, 50)));
+      const plan = normPlan(body.plan);
+      if (!PLAN_RE.test(plan)) return json({ ok: false, error: 'bad_plan' }, 400);
 
-      const burns = (await readBurns(env, plan)) + 1;
-      await env.CODES.put(k(plan, 'burns'), String(burns));
+      const code = norm(body.code);
+      if (!code) return json({ ok: false, error: 'empty' }, 400);
 
-      return json({ ok: true, plan, next, burned: code, at, burns });
+      const res = await burnCode(env, plan, code, request);
+      if (res.error === 'already_used') return json({ ok: false, error: 'already_used', plan, usedAt: res.usedAt }, 409);
+      if (res.error === 'wrong') return json({ ok: false, error: 'wrong', plan }, 403);
+
+      const content = await readContent(env, plan);
+      if (!content) return json({ ok: false, error: 'no_content', plan, next: res.next }, 404);
+
+      return json({ ok: true, plan, next: res.next, at: res.at, burns: res.burns, content });
+    }
+
+    if (url.pathname === '/content' && request.method === 'PUT') {
+      const auth = request.headers.get('authorization') || '';
+      const secret = env.ADMIN_SECRET || '';
+      if (!secret || auth !== 'Bearer ' + secret) return json({ ok: false, error: 'unauthorized' }, 401);
+
+      let body = {};
+      try { body = await request.json(); } catch (e) {}
+      const plan = normPlan(body.plan);
+      if (!PLAN_RE.test(plan)) return json({ ok: false, error: 'bad_plan' }, 400);
+      if (!body.content || typeof body.content !== 'object') return json({ ok: false, error: 'bad_content' }, 400);
+
+      const raw = JSON.stringify(body.content);
+      await env.CODES.put(contentKey(plan), raw);
+      return json({ ok: true, plan, bytes: raw.length });
     }
 
     if (url.pathname === '/admin') {
@@ -123,12 +176,15 @@ export default {
       const wanted = (url.searchParams.get('plan') || '').trim().toLowerCase();
       if (wanted) {
         if (!PLAN_RE.test(wanted)) return json({ ok: false, error: 'bad_plan' }, 400);
+        const raw = await env.CODES.get(contentKey(wanted));
         return json({
           ok: true,
           plan: wanted,
           current: await currentCode(env, wanted),
           burns: await readBurns(env, wanted),
           history: await readHistory(env, wanted),
+          hasContent: !!raw,
+          contentBytes: raw ? raw.length : 0,
         });
       }
 

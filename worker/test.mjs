@@ -102,5 +102,33 @@ check('burn rejects an empty code', r.status === 400);
 r = await call('/burn', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: (await (await admin('/admin?plan=azhSec1')).json()).current.toLowerCase().replace(/(.{4})/, '$1-') }) });
 check('case/dash insensitive', r.status === 200);
 
+/* ---------- المحتوى: مش بيتسلم غير بكود صح ---------- */
+r = await call('/content', { method: 'PUT', body: JSON.stringify({ plan: 'azhSec1', content: { name: 'x' } }) });
+check('content upload needs the secret', r.status === 401);
+
+r = await call('/content', { method: 'PUT', headers: { authorization: 'Bearer s3cret', 'content-type': 'application/json' }, body: JSON.stringify({ plan: 'azhSec1', content: { name: 'خطة أولى ثانوي أزهري', days: [{ d: 1 }] } }) });
+j = await r.json();
+check('content upload works with the secret', r.status === 200 && j.ok, String(j.bytes));
+
+r = await admin('/admin?plan=azhSec1');
+j = await r.json();
+check('admin reports the plan has content', j.hasContent === true, String(j.contentBytes));
+
+const liveCode = j.current;
+r = await call('/unlock', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: 'WRONG' }) });
+check('unlock refuses a wrong code', r.status === 403);
+
+r = await call('/unlock', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: liveCode }) });
+j = await r.json();
+check('unlock returns the content with a good code', r.status === 200 && j.ok && j.content && j.content.name === 'خطة أولى ثانوي أزهري' && !!j.next);
+
+r = await call('/unlock', { method: 'POST', body: JSON.stringify({ plan: 'azhSec1', code: liveCode }) });
+check('unlock refuses a burned code', r.status === 409);
+
+r = await admin('/admin?plan=prep3');
+j = await r.json();
+r = await call('/unlock', { method: 'POST', body: JSON.stringify({ plan: 'prep3', code: j.current }) });
+check('plan with no content answers no_content (and still burns)', r.status === 404);
+
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
 process.exit(fails === 0 ? 0 : 1);
