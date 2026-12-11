@@ -738,6 +738,50 @@
   window.addEventListener('hashchange', function () { switchView(currentView(), true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { bellNote(); checkBell(); } });
 
+
+  /* ---------- سلسلة الأكواد: كل كود بيفتح مرة، واللي بعده بيتولد لوحده ---------- */
+  var CHAIN_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var NEXT_KEY = 'moza-free.nextcode';
+  function fnv(str){ var h = 0x811c9dc5; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; } return h >>> 0; }
+  function chainAt(i){
+    var code = normCode(ACCESS_CODE);
+    for (var k = 0; k < i; k++) {
+      var h = fnv('moza-next|' + code), out = '';
+      for (var j = 0; j < 6; j++) { h = fnv(h + '|' + j + '|' + code); out += CHAIN_ALPHA.charAt(h % CHAIN_ALPHA.length); }
+      code = 'MZ' + out;
+    }
+    return code;
+  }
+  function chainFind(entered){
+    var max = window.MOZA_CODE_CHAIN || 300;
+    for (var i = 0; i < max; i++) { if (chainAt(i) === entered) return i; }
+    return -1;
+  }
+  function showNextCode(code){
+    var old = document.getElementById('next-code-bar');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var wa = 'https://wa.me/' + (window.MOZA_OWNER_WA || '201276840850') + '?text=' +
+      encodeURIComponent('الكود الجديد لخطة أولى ثانوي المجانية: ' + code + ' — الكود اللي قبله اتستخدم.');
+    var d = document.createElement('div');
+    d.id = 'next-code-bar';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:9998;background:#0b1310;' +
+      'border:1px solid rgba(30,201,138,.5);border-radius:16px;padding:12px 14px;color:#eaf6f0;' +
+      'font-family:inherit;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+    var t = document.createElement('div');
+    t.style.cssText = 'flex:1;min-width:150px;font-size:12.5px;line-height:1.7;color:#8ba69a';
+    t.innerHTML = 'الكود الجديد للطالب اللي بعده:<br><b style="color:#3ee7a2;font-size:16px;letter-spacing:1px" dir="ltr">' + code + '</b>';
+    var a = document.createElement('a');
+    a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'ابعته لمعاذ على واتساب';
+    a.style.cssText = 'background:#1ec98a;color:#04160e;border-radius:12px;padding:10px 14px;font-weight:700;text-decoration:none;font-size:13px';
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '×';
+    x.style.cssText = 'background:transparent;border:0;color:#8ba69a;font-size:20px;line-height:1';
+    x.addEventListener('click', function () { if (d.parentNode) d.parentNode.removeChild(d); });
+    d.appendChild(t); d.appendChild(a); d.appendChild(x);
+    document.body.appendChild(d);
+  }
+
   /* ---------- 10ب. شاشة كود الفتح ---------- */
   function gateOpen(){
     try { if (localStorage.getItem(GATE_KEY) === '1') return true; } catch (e) {}
@@ -764,12 +808,15 @@
     if (!input || !msg) return;
     var code = normCode(input.value);
     if (!code) { msg.textContent = 'اكتبي الكود الأول.'; msg.className = 'lock-msg bad'; return; }
-    if (code === normCode(ACCESS_CODE)) {
-      try { localStorage.setItem(GATE_KEY, '1'); } catch (e) {}
+    var pos = chainFind(code);
+    if (pos >= 0) {
+      var next = chainAt(pos + 1);
+      try { localStorage.setItem(GATE_KEY, '1'); localStorage.setItem(NEXT_KEY, next); } catch (e) {}
       input.value = '';
       msg.textContent = ''; msg.className = 'lock-msg';
       renderGate();
       toast('اتفتحت — يلا نذاكر!', 4000);
+      showNextCode(next);
     } else {
       msg.textContent = 'الكود مش صح، جرّبي تاني.';
       msg.className = 'lock-msg bad';
@@ -789,6 +836,7 @@
   switchView(currentView(), true);
   bellState();
   wireGate();
+  try { var _nc = localStorage.getItem(NEXT_KEY); if (_nc && gateOpen()) showNextCode(_nc); } catch (e) {}
   setInterval(checkBell, 30000);
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 
