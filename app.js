@@ -856,6 +856,9 @@
   }
 
   /* ---------- 11. الإقلاع ---------- */
+  /* مفيش محتوى على الجهاز = الصفحة مقفولة: بنعرض القفل بس، من غير ما نحاول نرسم خطة فاضية */
+  if (!PLAN.length) { applyTheme(); wireGate(); return; }
+
   applyTheme();
   setPhase('focus', S.len, false);
   refresh();
