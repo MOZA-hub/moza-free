@@ -9,4 +9,4 @@ window.MOZA_CODE_CHAIN = 300;          /* أقصى عدد أكواد في الس
 window.MOZA_OWNER_WA  = '201276840850'; /* رقم معاذ */
 
 /* لينك الـWorker — سيبه فاضي لحد ما السيرفر ينتشر، وساعتها يتكتب هنا */
-window.MOZA_WORKER_URL = '';
+window.MOZA_WORKER_URL = 'https://moza-codes.moza-moza11222.workers.dev';

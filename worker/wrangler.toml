@@ -4,6 +4,4 @@ compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "CODES"
-id = "PUT_THE_KV_ID_HERE"
-
-# السر بيتحط بأمر: wrangler secret put ADMIN_SECRET
+id = "b6b42fa5b0cf42a8b3d94e6fe156cb1f"

@@ -824,10 +824,15 @@
           } else if (res.s === 403) {
             msg.textContent = 'الكود مش صح، جرّبي تاني.'; msg.className = 'lock-msg bad';
           } else {
-            localGate(code);
+            /* السيرفر موجود بس مش راضي يرد: مفيش فتح محلي، عشان الكود المحروق ما يشتغلش */
+            msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.';
+            msg.className = 'lock-msg bad';
           }
         })
-        .catch(function () { localGate(code); });
+        .catch(function () {
+          msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّبي تاني بعد شوية.';
+          msg.className = 'lock-msg bad';
+        });
       return;
     }
     localGate(code);
