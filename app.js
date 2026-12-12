@@ -794,8 +794,8 @@
     var card = g.querySelector('.lock-card');
     if (card) {
       card.innerHTML = '<span class="lock-badge">النسخة المجانية اتقفلت</span>'
-        + '<h2 id="gate-title">النسخة الكاملة متاحة للشراء</h2>'
-        + '<p class="lock-sub">الخطة المجانية اتقفلت. النسخة الكاملة فيها العشرين يوم كلهم + جدول الساعات + حفظ تقدمك + شغالة أوفلاين.</p>'
+        + '<h2 id="gate-title">خطة المذاكرة · 20 يوم</h2>'
+        + '<p class="lock-sub">النسخة المجانية اتقفلت. النسخة الكاملة فيها العشرين يوم كلهم + جدول الساعات + حفظ تقدمك، وشغالة أوفلاين.</p>'
         + '<a class="btn primary gate-go" id="buy-btn" href="' + BUY_URL + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:14px">' + BUY_LABEL + '</a>'
         + '<p class="lock-fine">هتوصلك على واتساب مع كود الفتح أول ما تطلب.</p>';
     }
