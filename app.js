@@ -8,6 +8,10 @@
   /* الكود نفسه في code.js (سطر واحد هناك). ده احتياطي لو الملف مش موجود. */
   var ACCESS_CODE = window.MOZA_ACCESS_CODE || 'MOZA2027';
   var GATE_KEY = 'moza-free.unlocked';
+  /* قفل النسخة المجانية: مفتاح واحد في code.js (MOZA_FREE_LOCKED) */
+  var FREE_LOCKED = (window.MOZA_FREE_LOCKED === true);
+  var BUY_URL = window.MOZA_BUY_URL || 'https://moza-store.surge.sh/plan.html';
+  var BUY_LABEL = window.MOZA_BUY_LABEL || 'اشتري النسخة الكاملة';
 
   /* ---------- 1. محتوى الخطة (20 يوم × 5 أجزاء) ---------- */
   /* محتوى الخطة نفسه مش في الملف ده: السيرفر بيبعته بعد الكود، والجهاز بيخزّنه هنا */
@@ -771,6 +775,7 @@
 
   /* ---------- 10ب. شاشة كود الفتح ---------- */
   function gateOpen(){
+    if (FREE_LOCKED) return false;
     try { if (localStorage.getItem(GATE_KEY) === '1' && PLAN.length) return true; } catch (e) {}
     return false;
   }
@@ -783,9 +788,24 @@
     /* نشيل أي حاجة مش حرف إنجليزي أو رقم: مسافات، شرطات، نقط، رموز */
     return s.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   }
+  function renderBuyGate(){
+    var g = $('#gate');
+    if (!g) return;
+    var card = g.querySelector('.lock-card');
+    if (card) {
+      card.innerHTML = '<span class="lock-badge">النسخة المجانية اتقفلت</span>'
+        + '<h2 id="gate-title">النسخة الكاملة متاحة للشراء</h2>'
+        + '<p class="lock-sub">الخطة المجانية اتقفلت. النسخة الكاملة فيها العشرين يوم كلهم + جدول الساعات + حفظ تقدمك + شغالة أوفلاين.</p>'
+        + '<a class="btn primary gate-go" id="buy-btn" href="' + BUY_URL + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:14px">' + BUY_LABEL + '</a>'
+        + '<p class="lock-fine">هتوصلك على واتساب مع كود الفتح أول ما تطلب.</p>';
+    }
+    g.hidden = false;
+    document.body.classList.add('locked');
+  }
   function renderGate(){
     var g = $('#gate');
     if (!g) return;
+    if (FREE_LOCKED) { renderBuyGate(); return; }
     var open = gateOpen();
     g.hidden = open;
     document.body.classList.toggle('locked', !open);
@@ -857,6 +877,7 @@
 
   /* ---------- 11. الإقلاع ---------- */
   /* مفيش محتوى على الجهاز = الصفحة مقفولة: بنعرض القفل بس، من غير ما نحاول نرسم خطة فاضية */
+  if (FREE_LOCKED) { applyTheme(); renderGate(); return; }
   if (!PLAN.length) { applyTheme(); wireGate(); return; }
 
   applyTheme();
