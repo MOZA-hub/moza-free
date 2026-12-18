@@ -5,8 +5,6 @@
   'use strict';
 
   /* ====== كود الفتح ====== */
-  /* الكود نفسه في code.js (سطر واحد هناك). ده احتياطي لو الملف مش موجود. */
-  var ACCESS_CODE = window.MOZA_ACCESS_CODE || 'MOZA2027';
   var GATE_KEY = 'moza-free.unlocked';
   /* قفل النسخة المجانية: مفتاح واحد في code.js (MOZA_FREE_LOCKED) */
   var FREE_LOCKED = (window.MOZA_FREE_LOCKED === true);
@@ -734,20 +732,6 @@
   var CHAIN_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var NEXT_KEY = 'moza-free.nextcode';
   function fnv(str){ var h = 0x811c9dc5; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; } return h >>> 0; }
-  function chainAt(i){
-    var code = normCode(ACCESS_CODE);
-    for (var k = 0; k < i; k++) {
-      var h = fnv('moza-next|' + code), out = '';
-      for (var j = 0; j < 6; j++) { h = fnv(h + '|' + j + '|' + code); out += CHAIN_ALPHA.charAt(h % CHAIN_ALPHA.length); }
-      code = 'MZ' + out;
-    }
-    return code;
-  }
-  function chainFind(entered){
-    var max = window.MOZA_CODE_CHAIN || 300;
-    for (var i = 0; i < max; i++) { if (chainAt(i) === entered) return i; }
-    return -1;
-  }
   function showNextCode(code){
     var old = document.getElementById('next-code-bar');
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -853,20 +837,9 @@
     localGate(code);
   }
   function localGate(code){
-    var input = $('#gate-input'), msg = $('#gate-msg');
-    var pos = chainFind(code);
-    if (pos >= 0) {
-      var next = chainAt(pos + 1);
-      try { localStorage.setItem(GATE_KEY, '1'); localStorage.setItem(NEXT_KEY, next); } catch (e) {}
-      input.value = '';
-      msg.textContent = ''; msg.className = 'lock-msg';
-      renderGate();
-      toast('اتفتحت — يلا نذاكر!', 4000);
-      showNextCode(next);
-    } else {
-      msg.textContent = 'الكود مش صح، جرّب تاني.';
-      msg.className = 'lock-msg bad';
-    }
+    /* الأكواد بتتأكد على السيرفر بس — مفيش مقارنة محلية */
+    var msg = document.getElementById('gate-msg');
+    if (msg) { msg.textContent = 'مش قادرين نتأكد من الكود دلوقتي — جرّب تاني بعد شوية.'; msg.className = 'lock-msg bad'; }
   }
   function wireGate(){
     var btn = $('#gate-submit'), input = $('#gate-input');
